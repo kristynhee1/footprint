@@ -1,6 +1,6 @@
 # Brick Atlas
 
-**Live site:** [https://livianaji12321.github.io/Brick-Atlas/](https://livianaji12321.github.io/Brick-Atlas/)
+**Live site:** [https://kristynhee1.github.io/footprint/](https://kristynhee1.github.io/footprint/)
 
 Turn your travel photos into a little brick-built world. Spin the globe, and every place you have visited grows its own landmark. Click it to open the album.
 
