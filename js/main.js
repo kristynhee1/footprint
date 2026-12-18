@@ -276,7 +276,7 @@ $('#btn-backup').onclick = () => {
 };
 $('#export').onclick = async () => {
   hidePopups();
-  const link = el('a', { href: URL.createObjectURL(await store.exportBackup()), download: `brick-atlas-${new Date().toISOString().slice(0, 10)}.json` });
+  const link = el('a', { href: URL.createObjectURL(await store.exportBackup()), download: `petit-world-${new Date().toISOString().slice(0, 10)}.json` });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 };

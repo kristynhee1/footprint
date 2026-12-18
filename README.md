@@ -1,8 +1,8 @@
-# Brick Atlas
+# Petit World
 
 **Live site:** [https://kristynhee1.github.io/footprint/](https://kristynhee1.github.io/footprint/)
 
-Turn your travel photos into a little brick-built world. Spin the globe, and every place you have visited grows its own landmark. Click it to open the album.
+Turn your travel photos into a little world. Spin the globe, and every place you have visited grows its own landmark. Click it to open the album.
 
 The globe has two looks: soft felt (the default) and LEGO-style bricks. Use the switch at the top right to change it. The choice is saved in your browser (`js/theme.js`).
 
@@ -18,16 +18,16 @@ Then open http://localhost:8000
 
 ## Put it online with GitHub Pages
 
-1. Create a new **public** repository on github.com, for example `brick-atlas`.
+1. Create a new **public** repository on github.com, for example `petit-world`.
 2. Upload everything in this folder (keep the folder structure, with `index.html` at the top). Or from a terminal:
    ```bash
-   git init && git add . && git commit -m "Brick Atlas"
+   git init && git add . && git commit -m "Petit World"
    git branch -M main
-   git remote add origin https://github.com/YOUR-NAME/brick-atlas.git
+   git remote add origin https://github.com/YOUR-NAME/petit-world.git
    git push -u origin main
    ```
 3. In the repository: **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)` → Save**.
-4. After a minute or two the site is at `https://YOUR-NAME.github.io/brick-atlas/`.
+4. After a minute or two the site is at `https://YOUR-NAME.github.io/petit-world/`.
 
 No build step, no API keys, no server.
 

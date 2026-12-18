@@ -1,5 +1,5 @@
 // Change the look and feel of the world from here.
-export const SITE = { small: 'BRICK', name: 'Atlas' };
+export const SITE = { small: 'PETIT', name: 'World' };
 
 export const GLOBE = {
   radius: 10,
