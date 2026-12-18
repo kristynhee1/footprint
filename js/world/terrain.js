@@ -1,6 +1,7 @@
 // The planet itself: rings of tiles + studs, then scenery. All instanced for speed.
 import * as THREE from 'three';
-import { BrickBuilder, dimmableMaterial } from './bricks.js';
+import { BrickBuilder, dimmableMaterial, puffyBox, feltMaterial } from './bricks.js';
+import { isFelt } from '../theme.js';
 import { isLand, toVector, surfaceQuaternion, random } from '../geo.js';
 import { GLOBE, COLORS } from '../config.js';
 
@@ -10,6 +11,14 @@ const DESERTS = [[15, 32, -16, 34], [14, 32, 36, 58], [-31, -19, 118, 141], [38,
   [25, 38, -117, -103], [-27, -17, -71, -68], [-28, -19, 14, 24], [27, 37, 52, 70]];
 const MOUNTAINS = [[27, 36, 74, 98], [44, 47, 6, 15], [38, 54, -118, -108], [-45, 8, -74, -68],
   [41, 44, 40, 48], [60, 66, -154, -136]];
+
+// Felt colours: deep blue sea, bright green land, sandy deserts, white snow
+const FELT = {
+  ocean: ['#22408f', '#26489a', '#1f3a85', '#2b4fa3', '#213d8c'],
+  grass: ['#4f9a3a', '#5aa642', '#468f34', '#62ad48', '#4a9437'],
+  snow: ['#efebe3', '#f5f2eb', '#e7e2d8'],
+};
+FELT.sand = ['#d9b56a', '#e2c07a', '#cfa95e', '#e8c987']; // warm sandy wool for deserts
 
 function biome(lat, lon) {
   if (lat < -62 || lat > 70 || inBox(lat, lon, [60, 84, -58, -18])) return 'snow';
@@ -54,27 +63,30 @@ export function createTerrain() {
       const lon = -180 + (c + 0.5) * dLon;
       const land = landShare(lat, lon, dLat, dLon) >= 0.44;
       const type = land ? biome(lat, lon) : 'ocean';
-      const palette = COLORS[type];
+      const palette = (isFelt ? FELT : COLORS)[type];
       // Smooth-ish patches of colour look better than pure noise
       const patch = Math.floor((Math.sin(lat * 0.23 + lon * 0.11) + Math.sin(lon * 0.19 - lat * 0.31) + 2) * 1.1);
       const color = palette[(patch + (rand() < 0.28 ? 1 : 0)) % palette.length];
-      const height = land ? 0.26 + (rand() < 0.16 ? 0.07 : 0) : 0.12;
+      const height = isFelt
+        ? (land ? 0.15 + (rand() < 0.16 ? 0.02 : 0) : 0.08) // felt cells are low and soft
+        : (land ? 0.26 + (rand() < 0.16 ? 0.07 : 0) : 0.12);
       const width = 2 * Math.PI * R * Math.cos(lat * Math.PI / 180) / cols;
       tiles.push({ lat, lon, land, type, color, height, width, depth: R * dLat * Math.PI / 180 });
     }
   }
 
   const group = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshLambertMaterial({ color: '#3d8aa8' }));
+  const base = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), isFelt ? new THREE.MeshStandardMaterial({ color: '#1b2450', roughness: 1 }) : new THREE.MeshLambertMaterial({ color: '#3d8aa8' }));
   group.add(base);
 
-  const boxMat = new THREE.MeshLambertMaterial();
-  const tileMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), boxMat, tiles.length);
+  const boxMat = isFelt ? feltMaterial() : new THREE.MeshLambertMaterial();
+  // LEGO: square tiles with a stud on top. Felt: small soft pads of wool, no studs.
+  const tileMesh = new THREE.InstancedMesh(isFelt ? puffyBox(1, 1, 1, 0.3) : new THREE.BoxGeometry(1, 1, 1), boxMat, tiles.length);
   const studMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 10), boxMat, tiles.length);
   const m = new THREE.Matrix4(), color = new THREE.Color(), scale = new THREE.Vector3();
   tiles.forEach((t, i) => {
     const dir = toVector(t.lat, t.lon), q = surfaceQuaternion(dir);
-    scale.set(t.width * 0.95, t.height, t.depth * 0.95);
+    scale.set(t.width * (isFelt ? 0.9 : 0.95), t.height, t.depth * (isFelt ? 0.9 : 0.95));
     tileMesh.setMatrixAt(i, m.compose(dir.clone().multiplyScalar(R + t.height / 2 - 0.02), q, scale));
     const s = Math.min(t.width, t.depth) * 0.52;
     scale.set(s, 0.07, s);
@@ -83,7 +95,8 @@ export function createTerrain() {
     studMesh.setColorAt(i, color.multiplyScalar(1.05));
   });
   tileMesh.receiveShadow = studMesh.receiveShadow = true;
-  group.add(tileMesh, studMesh);
+  group.add(tileMesh);
+  if (!isFelt) group.add(studMesh);
 
   // Scenery
   const shapes = sceneryShapes();

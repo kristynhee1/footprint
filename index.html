@@ -12,6 +12,19 @@
 </head>
 <body>
   <canvas id="world" aria-label="3D brick globe"></canvas>
+  <script>
+    // Right after a theme switch, show the picture of the old globe at once, so the page never flashes empty.
+    try {
+      const shot = sessionStorage.getItem('theme-shot');
+      if (shot) {
+        sessionStorage.removeItem('theme-shot');
+        const img = new Image();
+        img.id = 'theme-shot'; img.alt = ''; img.src = shot;
+        document.currentScript.after(img);
+        document.documentElement.classList.add('theme-in');
+      }
+    } catch { /* storage blocked */ }
+  </script>
 
   <header>
     <button id="brand" type="button">
@@ -19,20 +32,21 @@
       <span id="tagline" class="tagline"></span>
     </button>
     <nav>
-      <label class="btn primary file"><span data-i18n="addPhotos"></span><input id="add-input" type="file" accept="image/*,.heic,.heif" multiple></label>
       <button id="btn-places" class="icon find" type="button" data-i18n-label="findPlace">
         <svg viewBox="0 0 24 24"><path d="M8.5 19.5s5.7-5.1 5.7-9.5a5.7 5.7 0 1 0-11.4 0c0 4.4 5.7 9.5 5.7 9.5Z"/><circle cx="8.5" cy="10" r="1.9"/><path d="M13 3.7a5.5 5.5 0 0 1 7.7 7"/><circle cx="17.3" cy="16.3" r="3"/><path d="m19.5 18.5 2.5 2.5"/></svg>
       </button>
       <button id="btn-add-place" class="icon" type="button" data-i18n-label="search">
         <svg viewBox="0 0 24 24"><path d="M18.9 11q.1-.8.1-1.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21l1.8-1.7"/><circle cx="12" cy="9.5" r="2.5"/><path d="M18 14.5v6m-3-3h6"/></svg>
       </button>
-      <button id="btn-backup" class="icon" type="button" data-i18n-label="backup">
-        <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
-      </button>
+      <button id="btn-theme" class="theme-switch" type="button" role="switch" data-i18n-label="switchTheme"><span data-i18n-label="felt"><svg viewBox="0 0 24 24">
+        <defs><filter id="wool" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter></defs>
+        <g filter="url(#wool)"><circle class="wool" cx="10" cy="14.5" r="7.2"/><path class="fibre" d="M5.6 12.6c2.2-1.6 5.6-1.9 8.6-.4M5.4 16.4c2.9.9 6.4.6 9.2-1.3M8.4 20.6c1.7-1.2 4.4-1.6 6.6-1"/></g>
+        <path class="needle" d="M11.5 13 18.6 5.9"/><path class="handle" d="m17.6 6.9 2.6-2.6a1.6 1.6 0 0 1 2.3 2.3l-2.6 2.6"/>
+      </svg></span><span data-i18n-label="lego"><svg viewBox="0 0 24 24"><path class="brick" d="M2.5 10h19v9h-19z"/><path class="brick" d="M5.5 7.5h4.5V10H5.5zM14 7.5h4.5V10H14z"/><path class="shine" d="M3.5 11h17"/></svg></span></button>
+      <button id="btn-lang" class="icon lang" type="button" data-i18n="language"></button>
       <button id="btn-account" class="icon" type="button" data-i18n-label="account">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg>
       </button>
-      <button id="btn-lang" class="icon lang" type="button" data-i18n="language"></button>
     </nav>
   </header>
 
@@ -52,6 +66,10 @@
     <p data-i18n="privacy"></p>
   </div>
 
+  <button id="btn-backup" class="icon" type="button" data-i18n-label="backup">
+    <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+  </button>
+  <label id="add-photos" class="btn primary file"><span data-i18n="addPhotos"></span><input id="add-input" type="file" accept="image/*,.heic,.heif" multiple></label>
   <button id="btn-guide" class="icon" type="button" data-i18n-label="guide">?</button>
   <button id="btn-sound" class="icon" type="button">
     <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z"/><path class="waves" d="M15 9.5q2 2.5 0 5m2.5-7.5q4 5 0 10"/><path class="cross" d="m15.5 9.5 5 5m0-5-5 5"/></svg>
@@ -110,10 +128,9 @@
   <dialog id="guide" class="sheet">
     <div class="bar"><span class="eyebrow" data-i18n="guide"></span><button class="close" type="button" data-close data-i18n-label="close">×</button></div>
     <ol>
-      <li><span class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M3 12c0-2 4-3.5 9-3.5s9 1.5 9 3.5-4 3.5-9 3.5"/><path d="m14.5 13-2.5 2.5 2.5 2.5"/></svg></span><div><strong data-i18n="guideSpinTitle"></strong><span data-i18n="guideSpinText"></span></div></li>
       <li><span class="icon"><svg viewBox="0 0 24 24"><path d="M18.9 11q.1-.8.1-1.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21l1.8-1.7"/><circle cx="12" cy="9.5" r="2.5"/><path d="M18 14.5v6m-3-3h6"/></svg></span><div><strong data-i18n="guideAddTitle"></strong><span data-i18n="guideAddText"></span></div></li>
-      <li><span class="icon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-4 3 2.5 3-3 4 4"/></svg></span><div><strong data-i18n="guideOpenTitle"></strong><span data-i18n="guideOpenText"></span></div></li>
-      <li><span class="icon"><svg viewBox="0 0 24 24"><path d="M8.5 19.5s5.7-5.1 5.7-9.5a5.7 5.7 0 1 0-11.4 0c0 4.4 5.7 9.5 5.7 9.5Z"/><circle cx="8.5" cy="10" r="1.9"/><path d="M13 3.7a5.5 5.5 0 0 1 7.7 7"/><circle cx="17.3" cy="16.3" r="3"/><path d="m19.5 18.5 2.5 2.5"/></svg></span><div><strong data-i18n="guideFindTitle"></strong><span data-i18n="guideFindText"></span></div></li>
+      <li><span class="icon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-4 3 2.5 3-3 4 4"/></svg></span><div><strong data-i18n="guidePhotoTitle"></strong><span data-i18n="guidePhotoText"></span></div></li>
+      <li><span class="icon"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5Z"/><path d="M12 6.5v13"/></svg></span><div><strong data-i18n="guideOpenTitle"></strong><span data-i18n="guideOpenText"></span></div></li>
     </ol>
     <button class="btn primary" type="button" data-close data-i18n="guideStart" autofocus></button>
     <button id="load-sample" class="link" type="button" data-i18n="sample"></button>
@@ -145,6 +162,9 @@
   <button id="add-here" class="btn primary" type="button" hidden></button>
   <div id="tooltip" hidden></div>
   <div id="toast" role="status" popover="manual" hidden></div>
-  <footer>Not affiliated with the LEGO Group · Map: Natural Earth · Cities: GeoNames (CC BY 4.0), DataV.GeoAtlas / Amap</footer>
+  <footer>
+    <p>© 2026 Brick Atlas. Created by Anna Chen, Liviana Ji, and Kristyn He. Inspired by “Pocket Atlas” by 北北 on Xiaohongshu.</p>
+    <p>Not affiliated with the LEGO Group · Map: Natural Earth · Cities: GeoNames (CC BY 4.0), DataV.GeoAtlas / Amap</p>
+  </footer>
 </body>
 </html>

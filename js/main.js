@@ -5,6 +5,7 @@ import { createLightbox } from './ui/lightbox.js';
 import { pickPlace, reviewGroups } from './ui/dialogs.js';
 import { $, el, toast } from './ui/dom.js';
 import { t, getLang, toggleLang, placeName, regionName, countryName } from './i18n.js';
+import { switchTheme, isFelt, justSwitched, lastView, revealGlobe } from './theme.js';
 import { nearest, spotByName, fold } from './data/destinations.js';
 import { processPhoto } from './photos.js';
 import { distanceKm } from './geo.js';
@@ -374,6 +375,14 @@ function applyLanguage() {
   $('#brand-name').textContent = SITE.name;
   showSoundState();
 }
+$('#btn-theme').setAttribute('aria-checked', String(!isFelt));
+$('#btn-theme').onclick = () => {
+  $('#btn-theme').setAttribute('aria-checked', String(isFelt));
+  hidePopups();
+  let picture = null;
+  try { picture = globe?.snapshot(); } catch (err) { console.warn(err); }
+  setTimeout(() => switchTheme(globe?.getView(), picture), 150); // let the knob slide first
+};
 $('#btn-lang').onclick = () => {
   toggleLang();
   hidePopups();
@@ -388,11 +397,12 @@ try {
     onSelectPlace: id => { play('open'); openAlbum(id); },
     onPickSurface, onHover,
     onSpin: strength => play('tick', { strength }),
+    startView: lastView,
   });
 } catch (err) {
   console.error(err);
   toast('3D graphics (WebGL) are not available in this browser. Your albums still work from “My places”.', 10000);
 }
-refresh().catch(err => { console.error(err); toast(t('saveFailed'), 8000); });
-if (currentUser()) welcomeGuide();
+refresh().catch(err => { console.error(err); toast(t('saveFailed'), 8000); }).finally(revealGlobe);
+if (currentUser() || justSwitched) welcomeGuide();
 else accountDialog.open('signUp');

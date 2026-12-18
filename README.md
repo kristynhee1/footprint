@@ -4,6 +4,8 @@
 
 Turn your travel photos into a little brick-built world. Spin the globe, and every place you have visited grows its own landmark. Click it to open the album.
 
+The globe has two looks: soft felt (the default) and LEGO-style bricks. Use the switch at the top right to change it. The choice is saved in your browser (`js/theme.js`).
+
 ## Run it on your computer
 
 The site uses JavaScript modules, so opening `index.html` by double-clicking will not work. Start a tiny local server in this folder:

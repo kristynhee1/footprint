@@ -5,13 +5,15 @@ import { OrbitControls } from '../../vendor/OrbitControls.js';
 import { createTerrain } from './terrain.js';
 import { buildLandmark } from './landmarks.js';
 import { buildTowerMesh } from './tower.js';
+import { MAX_FLOORS } from '../floors.js';
+import { isFelt } from '../theme.js';
 import { BrickBuilder, brickMaterial, dimmableMaterial } from './bricks.js';
 import { toVector, toLatLon, surfaceQuaternion, isLand } from '../geo.js';
 import { GLOBE } from '../config.js';
 
 const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-export function createGlobe(canvas, { onSelectPlace, onPickSurface, onHover, onSpin }) {
+export function createGlobe(canvas, { onSelectPlace, onPickSurface, onHover, onSpin, startView }) {
   const R = GLOBE.radius;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -105,12 +107,23 @@ export function createGlobe(canvas, { onSelectPlace, onPickSurface, onHover, onS
       const marker = new THREE.Group();
       const model = new THREE.Group(); // everything you see; it rises while the pointer is on it
       const landmark = buildLandmark(place.landmark, hash(place.id));
-      const tower = buildTowerMesh(floorsByPlace.get(place.id) || []);
+      const tower = isFelt ? null : buildTowerMesh(floorsByPlace.get(place.id) || []);
       landmark.geometry.computeBoundingBox();
       let height = landmark.geometry.boundingBox.max.y;
       const land = isLand(place.lat, place.lon), base = foundation(land);
-      model.add(landmark);
-      if (!tower) model.add(baseplate(land)); // a tower stands on the plate of its first folder
+      if (isFelt) {
+        // Felt grows instead of stacking floors: 1 photo = a small landmark, 10 photos = full size
+        const photos = Math.min(MAX_FLOORS, (floorsByPlace.get(place.id) || []).length);
+        const grow = 0.45 + 0.55 * (Math.max(photos, 1) - 1) / (MAX_FLOORS - 1);
+        const grown = new THREE.Group();
+        grown.add(landmark, baseplate(land));
+        grown.scale.setScalar(grow);
+        model.add(grown);
+        height *= grow;
+      } else {
+        model.add(landmark);
+        if (!tower) model.add(baseplate(land)); // a tower stands on the plate of its first folder
+      }
       if (tower) {
         // photo floors at the bottom, the famous landmark as the "roof ornament"
         landmark.position.y = tower.height;
@@ -138,7 +151,8 @@ export function createGlobe(canvas, { onSelectPlace, onPickSurface, onHover, onS
     for (const marker of markers.children) {
       const material = lit.has(marker.userData.id) ? brickMaterial : dimmableMaterial;
       const { model, base } = marker.userData;
-      [base, ...model.children].forEach(mesh => { mesh.material = material; });
+      base.material = material;
+      model.traverse(node => { if (node.isMesh) node.material = material; });
     }
   }
 
@@ -199,6 +213,10 @@ export function createGlobe(canvas, { onSelectPlace, onPickSurface, onHover, onS
   addEventListener('resize', resize);
   resize();
   camera.position.setLength(homeDistance());
+  if (startView) { // coming back from a theme switch: show the same side as before
+    camera.position.fromArray(startView.position);
+    controls.autoRotate = startView.autoRotate && controls.autoRotate;
+  }
 
   // ---- hover ----------------------------------------------------------
   // The landmark under the pointer grows and lifts off the ground with a small bounce, then settles back.
@@ -221,6 +239,7 @@ export function createGlobe(canvas, { onSelectPlace, onPickSurface, onHover, onS
   function hover(id, event) {
     hovered = id;
     canvas.style.cursor = id ? 'pointer' : 'grab';
+    canvas.classList.toggle('on-landmark', !!id); // felt: the felting-needle cursor gets a puff of wool (see style.css)
     onHover(id, event);
   }
 
@@ -306,5 +325,15 @@ export function createGlobe(canvas, { onSelectPlace, onPickSurface, onHover, onS
     renderer.render(scene, camera);
   });
 
-  return { setPlaces, spotlight, focusPlace, clearFocus, flyHome: () => flyTo(18, toLatLon(camera.position).lon, homeDistance()) };
+  return { setPlaces, spotlight, focusPlace, clearFocus,
+    getView: () => ({ position: camera.position.toArray(), autoRotate: controls.autoRotate }),
+    /** A picture of the globe as it looks now (a data URL), used to dissolve into the other theme. */
+    snapshot() {
+      renderer.render(scene, camera); // read the picture in the same task as the render
+      const w = Math.min(canvas.width, 1400), h = Math.round(canvas.height * w / canvas.width);
+      const copy = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      copy.getContext('2d').drawImage(canvas, 0, 0, w, h);
+      return copy.toDataURL('image/webp', 0.85);
+    },
+    flyHome: () => flyTo(18, toLatLon(camera.position).lon, homeDistance()) };
 }

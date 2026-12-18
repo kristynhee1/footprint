@@ -28,6 +28,15 @@ body.spotlight::before { opacity: .72; }
 body.spotlight #brand { color: var(--paper); }
 #world { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 #world:active { cursor: grabbing; }
+/* Theme switch: a picture of the old globe slowly dissolves into the new one, seen from the same side */
+#theme-shot { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .9s ease-in-out; }
+.theme-in #world { transition: opacity .9s ease-in-out; }
+.theme-in:not(.theme-shown) #world, .theme-shown #theme-shot { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { #world, #theme-shot { transition: none !important; } }
+/* felt theme: the pointer is a felting needle (!important: the 3D controls write their own cursor inline) */
+[data-theme="felt"] #world { cursor: url(needle.svg) 3 3, grab !important; }
+[data-theme="felt"] #world.on-landmark { cursor: url(needle-poke.svg) 3 3, pointer !important; }
+[data-theme="felt"] #world:active { cursor: url(needle.svg) 3 3, grabbing !important; }
 
 header { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 32px; pointer-events: none; }
 header > * { pointer-events: auto; }
@@ -64,11 +73,30 @@ nav { display: flex; align-items: center; gap: 8px; }
 .menu p { margin: 6px 10px; font-size: 12px; color: var(--muted); }
 
 .row { display: flex; flex-wrap: wrap; gap: 10px; }
-#btn-guide { position: fixed; left: 20px; bottom: 16px; font: 600 16px var(--serif); }
-#btn-sound { position: fixed; left: 66px; bottom: 16px; }
+#btn-guide { position: fixed; left: 20px; bottom: 44px; font: 600 16px var(--serif); }
+#btn-sound { position: fixed; left: 66px; bottom: 44px; }
+#btn-backup { position: fixed; left: 112px; bottom: 44px; }
+#backup-menu { top: auto; right: auto; left: 20px; bottom: 92px; }
+#add-photos { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 1; padding: 11px 22px; font-size: 15px; border-radius: 22px; box-shadow: 0 3px 0 #26443c44, 0 8px 20px #1d4a4226; }
+
+/* Felt / LEGO switch: a sliding knob over two labels */
+.theme-switch { position: relative; display: flex; height: 38px; padding: 3px; border: 1px solid var(--line); border-radius: 19px; background: #fbf5e699; font: 11px var(--mono); cursor: pointer; }
+.theme-switch::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 16px; background: var(--yellow); box-shadow: 0 1px 0 #26443c33; transition: transform .25s ease; }
+.theme-switch[aria-checked="true"]::before { transform: translateX(100%); }
+.theme-switch span { position: relative; flex: 1; min-width: 40px; display: grid; place-items: center; padding: 0 8px; white-space: nowrap; }
+.theme-switch svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.theme-switch .wool { fill: #7fb069; stroke: #4c7d3c; stroke-width: 1.2; }
+.theme-switch .fibre { stroke: #b9d9a5; stroke-width: 1; }
+.theme-switch .needle { stroke: #8f8b84; stroke-width: 1.4; }
+.theme-switch .handle { fill: #b88e80; stroke: #8a6458; stroke-width: 1.2; }
+.theme-switch .brick { fill: #3d8aa8; stroke: #23596f; stroke-width: 1.3; }
+.theme-switch .shine { stroke: #8cc3d6; stroke-width: 1; }
+.theme-switch span { opacity: .55; transition: opacity .25s; }
+.theme-switch:not([aria-checked="true"]) span:first-child, .theme-switch[aria-checked="true"] span:last-child { opacity: 1; }
 #btn-sound .cross, #btn-sound.off .waves { display: none; }
 #btn-sound.off .cross { display: inline; }
-footer { position: fixed; right: 12px; bottom: 5px; font-size: 10px; opacity: .65; pointer-events: none; padding: 0 6px; background: #fbf5e6b3; border-radius: 4px; }
+footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 3px 12px 5px; font-size: 8.5px; line-height: 1.4; color: var(--muted); text-align: center; pointer-events: none; }
+footer p { margin: 0; }
 
 #panel { position: fixed; top: 76px; right: 20px; bottom: 28px; width: 340px; display: flex; flex-direction: column; overflow: hidden; z-index: 2; }
 .scroll { overflow: auto; flex: 1; }
@@ -201,7 +229,7 @@ dialog::backdrop { background: #23463ecc; backdrop-filter: blur(3px); }
 #guide li .icon { flex: none; width: 46px; height: 46px; background: var(--mint); }
 #guide li svg { width: 26px; height: 26px; }
 #guide li div { display: grid; }
-#guide li div span { color: var(--muted); }
+#guide li div span { color: var(--muted); white-space: pre-line; }
 #guide > .btn { display: block; width: calc(100% - 36px); margin: 14px 18px 18px; }
 #guide > .link { display: block; margin: -4px auto 18px; }
 #account { width: min(380px, calc(100% - 24px)); }
@@ -220,17 +248,24 @@ dialog::backdrop { background: #23463ecc; backdrop-filter: blur(3px); }
 
 #add-here { position: fixed; z-index: 3; max-width: 232px; text-align: left; }
 #tooltip { position: fixed; transform: translate(-50%, -100%); padding: 4px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font: 12px var(--mono); pointer-events: none; white-space: nowrap; }
-#toast { position: fixed; inset: auto auto 40px 50%; transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100% - 24px); padding: 10px 16px; background: var(--ink); color: var(--paper); border: 0; border-radius: 10px; }
+#toast { position: fixed; inset: auto auto 104px 50%; transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100% - 24px); padding: 10px 16px; background: var(--ink); color: var(--paper); border: 0; border-radius: 10px; }
 
 @media (max-width: 700px) {
   header { padding: 12px; }
-  .tagline, footer { display: none; }
+  .tagline { display: none; }
+  footer { font-size: 7.5px; padding: 2px 10px 4px; }
   .mark { font-size: 24px; }
   nav { gap: 4px; }
   nav .btn { padding: 6px 10px; font-size: 12px; }
   .icon { width: 34px; height: 34px; }
   .menu { right: 12px; top: 62px; }
-  #btn-guide { left: 16px; bottom: 14px; }
-  #btn-sound { left: 62px; bottom: 14px; }
+  #btn-guide { left: 16px; bottom: 50px; }
+  #btn-sound { left: 62px; bottom: 50px; }
+  #btn-backup { left: 104px; bottom: 50px; }
+  #backup-menu { left: 12px; bottom: 94px; }
+  #add-photos { bottom: 52px; padding: 9px 16px; font-size: 13px; }
+  .theme-switch { height: 34px; }
+  .theme-switch span { min-width: 34px; padding: 0 5px; }
+  .theme-switch svg { width: 20px; height: 20px; }
   #panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 58vh; }
 }
